@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="filters">
+  <form class="filters-grid" method="get" action="{{ url_for('tasks') }}">
+    <input type="text" name="q" placeholder="Search title/notes" value="{{ request.args.get('q','') }}">
+    <select name="status">
+      <option value="">All</option>
+      <option value="open" {% if request.args.get('status','')=='open' %}selected{% endif %}>Open</option>
+      <option value="done" {% if request.args.get('status','')=='done' %}selected{% endif %}>Completed</option>
+    </select>
+    <select name="priority">
+      <option value="">Any priority</option>
+      {% for p in ['Low','Medium','High'] %}
+        <option value="{{ p }}" {% if request.args.get('priority','')==p %}selected{% endif %}>{{ p }}</option>
+      {% endfor %}
+    </select>
+    <select name="due">
+      <option value="">Any due</option>
+      <option value="today" {% if request.args.get('due','')=='today' %}selected{% endif %}>Today</option>
+      <option value="overdue" {% if request.args.get('due','')=='overdue' %}selected{% endif %}>Overdue</option>
+      <option value="upcoming" {% if request.args.get('due','')=='upcoming' %}selected{% endif %}>Upcoming</option>
+    </select>
+    <button type="submit">Filter</button>
+  </form>
+</section>
+
+<section class="new-task card">
+  <h3>Add Task</h3>
+  <form method="post" action="{{ url_for('task_new') }}" class="grid-2">
+    <label>Title
+      <input type="text" name="title" required>
+    </label>
+    <label>Priority
+      <select name="priority">
+        <option>Low</option>
+        <option>Medium</option>
+        <option>High</option>
+      </select>
+    </label>
+    <label>Due date
+      <input type="date" name="due_date">
+    </label>
+    <label>Notes
+      <textarea name="notes" rows="2" placeholder="Describe the task..."></textarea>
+    </label>
+    <div></div>
+    <button type="submit">Add</button>
+  </form>
+</section>
+
+<section>
+  <h3>Your Tasks</h3>
+  {% if tasks %}
+    <div class="tasks">
+      {% for t in tasks %}
+      <details class="task {% if t['done'] %}done{% endif %}">
+        <summary>
+          <form method="post" action="{{ url_for('task_toggle', task_id=t['id']) }}" class="inline">
+            <button class="pill" title="Toggle complete">{% if t['done'] %}✔{% else %}○{% endif %}</button>
+          </form>
+          <span class="title">{{ t['title'] }}</span>
+          <span class="badge {{ t['priority']|lower }}">{{ t['priority'] }}</span>
+          {% if t['due_date'] %}<span class="due">Due: {{ t['due_date'] }}</span>{% endif %}
+        </summary>
+        <div class="task-body">
+          {% if t['notes'] %}<p class="notes">{{ t['notes'] }}</p>{% endif %}
+          <form method="post" action="{{ url_for('task_update', task_id=t['id']) }}" class="grid-2">
+            <label>Title
+              <input type="text" name="title" value="{{ t['title'] }}" required>
+            </label>
+            <label>Priority
+              <select name="priority">
+                {% for p in ['Low','Medium','High'] %}
+                  <option value="{{ p }}" {% if t['priority']==p %}selected{% endif %}>{{ p }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <label>Due date
+              <input type="date" name="due_date" value="{{ t['due_date'] or '' }}">
+            </label>
+            <label>Notes
+              <textarea name="notes" rows="2">{{ t['notes'] or '' }}</textarea>
+            </label>
+            <div></div>
+            <button type="submit">Save</button>
+          </form>
+          <form method="post" action="{{ url_for('task_delete', task_id=t['id']) }}">
+            <button class="danger">Delete</button>
+          </form>
+        </div>
+      </details>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="muted">No tasks yet. Add your first one above.</p>
+  {% endif %}
+</section>
+{% endblock %}
